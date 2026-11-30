@@ -428,7 +428,7 @@ export function agentRow(agent: AgentLike, now: number = Date.now()): { title: s
   // like it might kill a terminal.
   return {
     title,
-    body: `**Close ${agent.name} if you no longer need it here.**\n\nIt is asking for nothing and has done nothing for ${waited}. Closing it takes it out of your inbox and leaves the session running.${rest}`,
+    body: `**Close this inbox row; ${agent.name} keeps running.**\n\nThere is no question waiting. The session has been quiet for ${waited}.${rest}`,
   };
 }
 

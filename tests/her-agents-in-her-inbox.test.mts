@@ -251,11 +251,11 @@ describe('the row says the whole point inside the 112 characters she is shown', 
   // thing her own rules forbid. The ask is the honest one: close it.
   it('a quiet agent asks to be closed, and says the session keeps running', () => {
     const row = agentRow(idle, AUG16);
-    expect(row.body.startsWith('**Close symphony-claude-b1')).toBe(true);
-    expect(row.body).toContain('It is asking for nothing');
+    expect(row.body.startsWith('**Close this inbox row; symphony-claude-b1 keeps running.')).toBe(true);
+    expect(row.body).toContain('There is no question waiting');
     // The sentence that makes it pressable at speed: E is about her inbox and
     // touches nobody's terminal.
-    expect(row.body).toContain('leaves the session running');
+    expect(row.body).toContain('keeps running');
     expect(fits(row).ok).toBe(true);
   });
 

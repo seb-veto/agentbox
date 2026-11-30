@@ -65,7 +65,7 @@ describe('a reply moves the agent row out of her inbox and into In progress', ()
     expect(tookHerReply(quiet)).toBe(false);
     expect(reachesInbox(quiet)).toBe(true);
     expect(progressAfterReply(quiet)).toBe(false);
-    expect(agentRow(quiet).body).toContain('Close session-a6 if you no longer need it here');
+    expect(agentRow(quiet).body).toContain('Close this inbox row; session-a6 keeps running.');
   });
 
   it('moves to In progress the moment the message is delivered', () => {
