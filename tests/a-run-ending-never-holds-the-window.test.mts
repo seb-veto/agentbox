@@ -44,7 +44,7 @@ function aRepo() {
   git('init', '-q');
   fs.writeFileSync(path.join(repo, 'a.txt'), 'before\n');
   git('add', '.');
-  git('-c', 'user.email=t@t', '-c', 'user.name=t', 'commit', '-qm', 'first');
+  git('-c', 'user.email=t@t', '-c', 'user.name=t', '-c', 'commit.gpgsign=false', 'commit', '-qm', 'first');
   return repo;
 }
 
