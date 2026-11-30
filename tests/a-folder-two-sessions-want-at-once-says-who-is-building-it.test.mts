@@ -44,7 +44,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { execFileSync, fork } from 'node:child_process';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   ensureTaskFolder, buildingFolderPath, taskFolderPath, somebodyIsBuilding, whoEndedUpInTheLock,
 } from '../main/task-folders.mts';
@@ -57,6 +57,7 @@ function repo() {
   execFileSync('git', ['init', '-q', '-b', 'main', dir]);
   git(dir, 'config', 'user.email', 'qa@example.com');
   git(dir, 'config', 'user.name', 'QA');
+  git(dir, 'config', 'commit.gpgsign', 'false');
   fs.writeFileSync(path.join(dir, 'README.md'), '# qa\n');
   git(dir, 'add', '-A');
   git(dir, 'commit', '-q', '-m', 'first');
@@ -248,21 +249,36 @@ describe('a folder somebody else is part way through making', () => {
   });
 
   it('is refused as building when git refuses the add instead, not thrown', () => {
-    // THE WINDOW ITSELF, forced rather than raced. Staging is registered under
-    // ANOTHER repository, so this repo's `clearUnfinished` sees nothing of its
-    // own to clear and walks straight into an add that git refuses with
-    // "already exists" -- which is byte for byte what the five losers hit.
     const staging = buildingFolderPath(dir, 'w-wedged');
     fs.mkdirSync(staging, { recursive: true });
     fs.writeFileSync(path.join(staging, 'half-built.txt'), 'someone is mid-build\n');
-    // Make it undeletable by `clearUnfinished`, the way a live build is: the
-    // directory is there and is not ours to remove.
-    fs.chmodSync(path.dirname(staging), 0o500);
+    const remove = fs.rmSync;
+    // A read-only parent still lets recursive rm empty staging, which git accepts.
+    const blocked = vi.spyOn(fs, 'rmSync').mockImplementation((target, options) => {
+      if (target === staging) throw Object.assign(new Error('Permission denied'), { code: 'EACCES' });
+      return remove(target, options);
+    });
     try {
       const asked = ensureTaskFolder(dir, 'w-wedged');
+      expect(blocked).toHaveBeenCalledWith(staging, { recursive: true, force: true });
+      expect(fs.readdirSync(staging)).toEqual(['half-built.txt']);
       expect(asked.taken).toBe(false);
       expect(asked.reason).toBe('building');
       expect(asked.path).toBe(null);
+    } finally {
+      blocked.mockRestore();
+    }
+  });
+
+  it('does not call a move denied by permissions another session building', () => {
+    const staging = buildingFolderPath(dir, 'w-denied');
+    fs.mkdirSync(staging, { recursive: true });
+    fs.writeFileSync(path.join(staging, 'half-built.txt'), 'unfinished\n');
+    fs.chmodSync(path.dirname(staging), 0o500);
+    try {
+      expect(() => ensureTaskFolder(dir, 'w-denied'))
+        .toThrow(/failed to move[\s\S]*Permission denied/);
+      expect(fs.existsSync(taskFolderPath(dir, 'w-denied'))).toBe(false);
     } finally {
       fs.chmodSync(path.dirname(staging), 0o700);
     }
